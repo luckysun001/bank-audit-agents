@@ -238,6 +238,45 @@ class RuleEngine:
             )
         return cls(rules)
 
+    # ---------- YAML 规则库（可选依赖） ----------
+
+    def to_dicts(self) -> List[Dict[str, Any]]:
+        """导出规则为字典列表（可写为 YAML/JSON）"""
+        return [rule.to_dict() for rule in self.rules]
+
+    def to_yaml(self) -> str:
+        """序列化规则库为 YAML 字符串。
+
+        需要 ``pyyaml``；未安装时抛 ImportError 并给出安装提示。
+        """
+        try:
+            import yaml
+        except ImportError as exc:
+            raise ImportError("导出 YAML 规则库需要 pyyaml：pip install pyyaml") from exc
+        return yaml.safe_dump({"rules": self.to_dicts()}, allow_unicode=True, sort_keys=False)
+
+    @classmethod
+    def from_yaml(cls, text: str) -> "RuleEngine":
+        """从 YAML 字符串加载规则库。
+
+        接受 ``{"rules": [...]}`` 或直接的规则列表两种格式。
+        需要 ``pyyaml``；未安装时抛 ImportError 并给出安装提示。
+        """
+        try:
+            import yaml
+        except ImportError as exc:
+            raise ImportError("加载 YAML 规则库需要 pyyaml：pip install pyyaml") from exc
+        data = yaml.safe_load(text) or {}
+        payloads = data.get("rules", []) if isinstance(data, dict) else data
+        return cls.from_dicts(payloads)
+
+    @classmethod
+    def from_yaml_file(cls, path: str) -> "RuleEngine":
+        """从 YAML 文件加载规则库（UTF-8）。"""
+        from pathlib import Path
+
+        return cls.from_yaml(Path(path).read_text(encoding="utf-8"))
+
     # ---------- 执行 ----------
 
     def evaluate(

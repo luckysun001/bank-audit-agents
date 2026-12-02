@@ -87,8 +87,10 @@ class AgentOrchestrator:
     6. 结果汇总和整合
     """
 
-    def __init__(self, settings: Optional[Settings] = None):
+    def __init__(self, settings: Optional[Settings] = None, trail: Optional[Any] = None):
         self.settings = settings or get_settings()
+        # 可选审计轨迹：不传时无任何持久化行为（向后兼容）
+        self.trail = trail
 
         # 智能体池
         self.agents: Dict[str, BaseAgent] = {}
@@ -329,9 +331,19 @@ class AgentOrchestrator:
     async def _on_task_completed(self, task: Task, result: AgentResult) -> None:
         """任务完成后的处理"""
         task_id = task.task_id
+        agent_id = self.task_to_agent.get(task_id, "")
 
         # 移动到已完成
         self.completed_tasks[task_id] = task
+        if self.trail is not None:
+            self.trail.record(
+                task_id=task_id,
+                agent_id=agent_id,
+                status="completed",
+                duration_seconds=task.duration_seconds,
+                findings_count=len(result.findings),
+                summary={"description": task.description[:200]},
+            )
         if task_id in self.active_tasks:
             del self.active_tasks[task_id]
         if task_id in self.task_to_agent:
@@ -374,6 +386,15 @@ class AgentOrchestrator:
 
         # 不能重试，标记为失败
         self.failed_tasks[task_id] = task
+        if self.trail is not None:
+            self.trail.record(
+                task_id=task_id,
+                agent_id=self.task_to_agent.get(task_id, ""),
+                status="failed",
+                duration_seconds=task.duration_seconds,
+                error=str(error),
+                summary={"description": task.description[:200], "retry_count": task.retry_count},
+            )
         if task_id in self.active_tasks:
             del self.active_tasks[task_id]
         if task_id in self.task_to_agent:

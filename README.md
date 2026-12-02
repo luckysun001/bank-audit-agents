@@ -57,6 +57,22 @@
 - **Streamlit Dashboard**（`ui/dashboard.py`）：审计流程与结果的可视化界面
 - **配置管理**（`config/settings.py`）：Pydantic Settings，支持 `.env`
 - **结构化日志**（`utils/logger.py`）+ `verify.py` 一键自检脚本
+- **规则库 YAML 加载**（`tools/rules.py`）：`RuleEngine.to_yaml()` / `from_yaml()` / `from_yaml_file()`，
+  内置 29 条规则已导出到 `config/rules.yaml`，机构可直接改阈值文件无需动代码
+- **审计轨迹持久化**（`utils/audit_trail.py`）：SQLite 落盘任务执行事件（任务/智能体/状态/耗时/发现数/错误），
+  合规场景可追溯；`AgentOrchestrator(trail=AuditTrail(...))` 可选接入，不传时行为不变
+
+```python
+from bank_audit_agents import AgentOrchestrator, AuditTrail
+from bank_audit_agents.tools.rules import RuleEngine
+
+rules = RuleEngine.from_yaml_file("config/rules.yaml")   # 机构自定义阈值
+rules.override_threshold("CREDIT-001", 12.5)
+
+trail = AuditTrail("./data/audit_trail.db")
+orch = AgentOrchestrator(trail=trail)
+# 运行后：trail.query(task_id=...) 查看执行轨迹
+```
 
 ## 未实现（TODO）
 

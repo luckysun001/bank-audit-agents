@@ -48,6 +48,9 @@ from bank_audit_agents.core.base_agent import (
 # 导出协调器
 from bank_audit_agents.core.orchestrator import AgentOrchestrator, OrchestratorStatus
 
+# 导出审计轨迹
+from bank_audit_agents.utils.audit_trail import AuditTrail, TrailEvent
+
 # 导出工作流
 from bank_audit_agents.workflows.audit_pipeline import (
     AuditPipeline,
@@ -71,6 +74,8 @@ __all__ = [
     # 协调器
     "AgentOrchestrator",
     "OrchestratorStatus",
+    "AuditTrail",
+    "TrailEvent",
     # 智能体
     "DocumentParserAgent",
     "RiskIdentifierAgent",
