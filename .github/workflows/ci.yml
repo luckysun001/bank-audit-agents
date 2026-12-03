@@ -33,4 +33,4 @@ jobs:
       - name: 导入顺序检查 (isort)
         run: isort --check-only .
       - name: 运行测试
-        run: poetry run pytest
+        run: poetry run pytest --cov=bank_audit_agents --cov-report=term-missing --cov-fail-under=70
