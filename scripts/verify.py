@@ -7,6 +7,13 @@
 
 import sys
 from datetime import datetime
+from pathlib import Path
+
+# 从 scripts/ 运行时 Python 只会把 scripts/ 加入 sys.path，
+# 这里显式补上仓库根目录，保证未安装（editable）的检出也能直接执行自检。
+_REPO_ROOT = str(Path(__file__).resolve().parents[1])
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
 print("=" * 70)
 print("🏦 银行审计多智能体平台 - 系统验证")

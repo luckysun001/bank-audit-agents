@@ -56,7 +56,7 @@
   数据脱敏（账号 / 身份证 / 手机号）、API Key 常量时间比较校验、审计日志落盘、审计中间件工厂
 - **Streamlit Dashboard**（`ui/dashboard.py`）：审计流程与结果的可视化界面
 - **配置管理**（`config/settings.py`）：Pydantic Settings，支持 `.env`
-- **结构化日志**（`utils/logger.py`）+ `verify.py` 一键自检脚本
+- **结构化日志**（`utils/logger.py`）+ `scripts/verify.py` 一键自检脚本
 - **规则库 YAML 加载**（`tools/rules.py`）：`RuleEngine.to_yaml()` / `from_yaml()` / `from_yaml_file()`，
   内置 29 条规则已导出到 `config/rules.yaml`，机构可直接改阈值文件无需动代码
 - **审计轨迹持久化**（`utils/audit_trail.py`）：SQLite 落盘任务执行事件（任务/智能体/状态/耗时/发现数/错误），
@@ -84,7 +84,7 @@ orch = AgentOrchestrator(trail=trail)
 - **记忆系统空缺**：`memory/` 仅有 `__init__.py`，长期记忆 / 向量记忆未落地
 - **可观测性未接线**：Redis 缓存、Prometheus 指标导出、OpenTelemetry 链路追踪仅声明依赖
 - **测试覆盖**：已有 `base_agent`、`orchestrator`、工具层、规则引擎、文档加载、5 类业务 Agent（FakeLLM 注入）、
-  工作流端到端，以及本轮补齐的安全/LLM 客户端/日志/配置共 **188 个用例**（覆盖率 74%）；
+  工作流端到端，以及本轮补齐的安全/LLM 客户端/日志/配置共 **199 个用例**（覆盖率 75%）；
   仅 Streamlit `dashboard.py` 与 `memory/` 仍无单元测试（前者需在 Streamlit 运行时内测试，纯 UI 层）
 
 ---
@@ -99,7 +99,9 @@ bank-audit-agents/
 ├── Makefile                    # 常用命令
 ├── start.sh                    # 启动脚本
 ├── pytest.ini                  # 测试配置
-├── verify.py                   # 验证脚本
+│
+├── scripts/                    # 辅助脚本
+│   └── verify.py               # 一键自检（导入 / 实例化 / 工作流）
 │
 ├── bank_audit_agents/          # 核心代码
 │   ├── core/
@@ -145,7 +147,8 @@ bank-audit-agents/
     ├── test_security.py        # 输入校验 / 脱敏 / 鉴权 / 审计日志
     ├── test_llm_client.py      # LLM 客户端（mock 模式 / 缓存 / 重试 / 单例）
     ├── test_logger.py          # 结构化日志与上下文注入
-    └── test_settings.py        # 配置默认值 / 环境判定 / 智能体配置
+    ├── test_settings.py        # 配置默认值 / 环境判定 / 智能体配置
+    └── test_verify_script.py   # scripts/verify.py 任意 cwd 可直接运行
 ```
 
 ---
@@ -157,7 +160,7 @@ cd 03-banking-audit-suite/bank-audit-agents
 poetry install          # 按 poetry.lock 安装（如需重新解析用 poetry lock）
 cp .env.example .env    # 可选：填入 OPENAI_API_KEY 切换到真实 LLM
 python examples/01_single_agent.py
-python verify.py        # 自检：不配 Key 也能跑通（mock 模式）
+python scripts/verify.py  # 自检：不配 Key 也能跑通（mock 模式）
 ```
 
 不配置 API Key 时所有 Agent 自动以 mock 模式运行，便于先验证编排与流水线是否通畅。
@@ -204,7 +207,7 @@ python verify.py        # 自检：不配 Key 也能跑通（mock 模式）
 
 ## 🧪 测试与持续集成 (CI)
 
-仓库现含 **188 个用例**（覆盖率 74%），覆盖 base_agent、orchestrator、工具层、规则引擎、文档加载、5 类业务 Agent（FakeLLM 注入）、工作流端到端，以及安全 / LLM 客户端 / 日志 / 配置；仅 Streamlit `dashboard.py` 与 `memory/` 暂无单元测试。
+仓库现含 **199 个用例**（覆盖率 75%），覆盖 base_agent、orchestrator、工具层、规则引擎、文档加载、5 类业务 Agent（FakeLLM 注入）、工作流端到端，以及安全 / LLM 客户端 / 日志 / 配置；仅 Streamlit `dashboard.py` 与 `memory/` 暂无单元测试。
 
 所有改动都经过 GitHub Actions 自动验证（`.github/workflows/ci.yml`）：
 
@@ -217,7 +220,7 @@ python verify.py        # 自检：不配 Key 也能跑通（mock 模式）
 ```bash
 poetry install --with dev
 poetry run pytest -v
-python verify.py          # 一键自检（不配 Key 也能跑通 mock 模式）
+python scripts/verify.py  # 一键自检（不配 Key 也能跑通 mock 模式）
 ```
 
 > **依赖可复现性**：本项目提交 `poetry.lock`，CI 与本地均按 lock 安装；改动依赖约束后请一并 `poetry lock` 并提交，详见上方『快速开始』的依赖锁定说明。
