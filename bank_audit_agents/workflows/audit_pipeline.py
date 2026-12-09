@@ -52,7 +52,8 @@ class WorkflowResult:
     workflow_id: str
     workflow_name: str
     success: bool
-    status: WorkflowStatus
+    # WorkflowStatus 是 str 子类常量容器（非 Enum），成员实际类型为 str
+    status: str
     start_time: Optional[datetime] = None
     end_time: Optional[datetime] = None
     step_results: Dict[str, Any] = field(default_factory=dict)
@@ -523,7 +524,7 @@ class WorkflowExecutor:
                 output = step_outputs[step_id]
                 report = output.get("output", {}).get("report_content")
                 if report:
-                    return report
+                    return str(report)
 
         return None
 

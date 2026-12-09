@@ -12,7 +12,7 @@
 import json
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, cast, Tuple
 
 from bank_audit_agents.core.base_agent import AgentResult, AgentType, BaseAgent, Task
 from bank_audit_agents.utils.llm_client import get_llm_client
@@ -55,7 +55,7 @@ class QualityIssue:
 class QualityStandard:
     """质量检查标准"""
 
-    STANDARDS = {
+    STANDARDS: Dict[str, Dict[str, Any]] = {
         "completeness": {
             "name": "完整性检查",
             "weight": 0.25,
@@ -85,7 +85,7 @@ class QualityStandard:
 
     @classmethod
     def get_total_weight(cls) -> float:
-        return sum(s["weight"] for s in cls.STANDARDS.values())
+        return sum(float(s["weight"]) for s in cls.STANDARDS.values())
 
 
 class QualityAuditorAgent(BaseAgent):
@@ -167,9 +167,10 @@ class QualityAuditorAgent(BaseAgent):
         # 生成建议
         recommendations = []
         for issue in issues:
-            suggestion = (
-                issue.suggestion if hasattr(issue, "suggestion") else issue.get("suggestion", "")
+            suggestion = getattr(issue, "suggestion", None) or (
+                issue.get("suggestion", "") if isinstance(issue, dict) else ""
             )
+            suggestion = str(suggestion) if suggestion else ""
             if suggestion:
                 recommendations.append(suggestion)
 
@@ -178,7 +179,10 @@ class QualityAuditorAgent(BaseAgent):
             agent_type=self.agent_type.value,
             success=True,
             summary=audit_conclusion,
-            findings=[issue.to_dict() if hasattr(issue, "to_dict") else issue for issue in issues],
+            findings=[
+                issue.to_dict() if hasattr(issue, "to_dict") else cast(Dict[str, Any], issue)
+                for issue in issues
+            ],
             recommendations=recommendations,
             confidence_score=0.98,
             output_data={
@@ -249,8 +253,8 @@ class QualityAuditorAgent(BaseAgent):
 
         if isinstance(result, dict) and "scores" in result:
             scores = result["scores"]
-            raw_issues = result.get("issues", [])
-            issues = []
+            raw_issues = cast(List[Dict[str, Any]], result.get("issues", []))
+            issues: List[QualityIssue] = []
             for raw in raw_issues:
                 issues.append(
                     QualityIssue(
@@ -292,7 +296,7 @@ class QualityAuditorAgent(BaseAgent):
         total_score = 0.0
         total_weight = 0.0
         for standard_key, score in quality_scores.items():
-            weight = QualityStandard.STANDARDS[standard_key]["weight"]
+            weight = float(cast(Dict[str, Any], QualityStandard.STANDARDS[standard_key])["weight"])
             total_score += score * weight
             total_weight += weight
 

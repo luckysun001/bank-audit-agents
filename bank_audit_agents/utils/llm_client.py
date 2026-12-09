@@ -6,7 +6,7 @@ LLM 客户端模块
 import asyncio
 import hashlib
 import json
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, cast
 
 from bank_audit_agents.config.settings import get_settings
 from bank_audit_agents.utils.logger import get_logger
@@ -59,7 +59,7 @@ class LLMClient:
     ) -> str:
         """根据请求参数生成缓存键。"""
         raw = f"{system_prompt}|{user_prompt}|{temperature}|{max_tokens}|{response_format_json}"
-        return hashlib.md5(raw.encode("utf-8")).hexdigest()
+        return str(hashlib.md5(raw.encode("utf-8")).hexdigest())
 
     async def chat(
         self,
@@ -113,7 +113,7 @@ class LLMClient:
         for attempt in range(self.settings.llm_max_retries):
             try:
                 response = await self._client.chat.completions.create(**kwargs)
-                content = response.choices[0].message.content
+                content = str(response.choices[0].message.content or "")
                 logger.debug(f"LLM 调用成功，返回 {len(content)} 字符")
                 if len(self._response_cache) < 1024:
                     self._response_cache[cache_key] = content
@@ -124,6 +124,7 @@ class LLMClient:
                     await asyncio.sleep(2**attempt)
                 else:
                     raise
+        raise RuntimeError("chat: unreachable")  # pragma: no cover
 
     async def chat_json(
         self,
@@ -143,7 +144,7 @@ class LLMClient:
             temperature=temperature,
             response_format_json=True,
         )
-        return json.loads(content)
+        return cast(Dict[str, Any], json.loads(content))
 
     async def call_with_fallback(
         self,

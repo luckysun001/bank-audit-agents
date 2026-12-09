@@ -253,7 +253,8 @@ class RuleEngine:
             import yaml
         except ImportError as exc:
             raise ImportError("导出 YAML 规则库需要 pyyaml：pip install pyyaml") from exc
-        return yaml.safe_dump({"rules": self.to_dicts()}, allow_unicode=True, sort_keys=False)
+        result = yaml.safe_dump({"rules": self.to_dicts()}, allow_unicode=True, sort_keys=False)
+        return str(result)
 
     @classmethod
     def from_yaml(cls, text: str) -> "RuleEngine":

@@ -12,7 +12,7 @@
 import json
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, cast
 
 from bank_audit_agents.core.base_agent import AgentResult, AgentType, BaseAgent, Task
 from bank_audit_agents.utils.llm_client import get_llm_client
@@ -523,7 +523,7 @@ class ReportWriterAgent(BaseAgent):
         )
 
         if isinstance(result, dict) and "recommendations" in result:
-            return result["recommendations"]
+            return cast(List[str], result["recommendations"])
         elif isinstance(result, list):
             return result
         else:

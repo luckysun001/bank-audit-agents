@@ -60,7 +60,8 @@ def get_logger(
     if logger.handlers:
         return logger
 
-    # 创建格式器
+    # 创建格式器（显式声明基类类型，避免 JSONFormatter 分支与 Formatter 分支冲突）
+    formatter: logging.Formatter
     if log_format == "json":
         formatter = JSONFormatter()
     else:

@@ -76,10 +76,10 @@ class AuditLogger:
         if self.log_file:
             self._write_to_file(entry)
 
-    def _write_to_file(self, entry: AuditLogEntry):
+    def _write_to_file(self, entry: AuditLogEntry) -> None:
         """写入审计日志文件"""
         try:
-            with open(self.log_file, "a", encoding="utf-8") as f:
+            with open(str(self.log_file), "a", encoding="utf-8") as f:
                 f.write(json.dumps(entry.to_dict(), ensure_ascii=False) + "\n")
         except Exception as e:
             logger.error(f"Failed to write audit log: {e}")

@@ -4,7 +4,7 @@
 """
 
 import json
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, cast
 
 from bank_audit_agents.core.base_agent import AgentResult, AgentType, BaseAgent, Task
 from bank_audit_agents.utils.llm_client import get_llm_client
@@ -188,7 +188,7 @@ class ComplianceCheckerAgent(BaseAgent):
         )
 
         if isinstance(result, dict) and "violations" in result:
-            return result["violations"]
+            return cast(List[Dict[str, Any]], result["violations"])
         elif isinstance(result, list):
             return result
         else:

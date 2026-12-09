@@ -4,7 +4,7 @@
 """
 
 import json
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, cast
 
 from bank_audit_agents.core.base_agent import AgentResult, AgentType, BaseAgent, Task
 from bank_audit_agents.utils.llm_client import get_llm_client
@@ -207,7 +207,7 @@ class RiskIdentifierAgent(BaseAgent):
             ):
                 risk["level"] = RiskLevel.MEDIUM
 
-        return risks
+        return cast(List[Dict[str, Any]], risks)
 
     def _get_mock_risks(self, risk_focus: List[str]) -> List[Dict[str, Any]]:
         """返回示例风险数据（mock fallback）"""
@@ -291,7 +291,7 @@ class RiskIdentifierAgent(BaseAgent):
         if not risks:
             return "未识别到明显风险点"
 
-        level_counts = {}
+        level_counts: Dict[str, int] = {}
         for risk in risks:
             level = risk["level"]
             level_counts[level] = level_counts.get(level, 0) + 1
@@ -345,5 +345,5 @@ class RiskIdentifierAgent(BaseAgent):
         if not risks:
             return 0.5
 
-        avg_likelihood = sum(r.get("likelihood", 0.5) for r in risks) / len(risks)
+        avg_likelihood = float(sum(r.get("likelihood", 0.5) for r in risks)) / len(risks)
         return min(avg_likelihood + 0.1, 1.0)  # 基础置信度加10%

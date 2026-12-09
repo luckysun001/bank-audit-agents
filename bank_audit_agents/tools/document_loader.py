@@ -179,7 +179,7 @@ def _extract_pdf(
 
         doc.warnings.append(f"平均每页仅 {chars_per_page:.0f} 字符，判定为扫描件，转 OCR")
         try:
-            ocr_text = ocr_pdf(path, lang=ocr_lang, max_pages=max_pages)
+            ocr_text = ocr_pdf(str(path), lang=ocr_lang, max_pages=max_pages)
             if ocr_text.strip():
                 doc.text = ocr_text
                 doc.method = "ocr"
@@ -263,7 +263,7 @@ def _ocr_with_tesseract(image_path: Path, lang: str) -> str:
         "pytesseract 仅为封装，还需系统级 tesseract 二进制",
     )
     try:
-        return pytesseract.image_to_string(str(image_path), lang=lang)
+        return str(pytesseract.image_to_string(str(image_path), lang=lang))
     except Exception as exc:  # 通常是 TesseractNotFoundError
         raise MissingDependencyError(
             "tesseract 二进制",

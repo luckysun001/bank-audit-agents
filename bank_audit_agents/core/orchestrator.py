@@ -57,7 +57,7 @@ class OrchestratorMetrics:
         """获取平均执行时间"""
         if not self.execution_times:
             return 0.0
-        return sum(self.execution_times) / len(self.execution_times)
+        return float(sum(self.execution_times) / len(self.execution_times))
 
     def get_p95_execution_time(self) -> float:
         """获取 P95 执行时间"""
@@ -65,7 +65,7 @@ class OrchestratorMetrics:
             return 0.0
         sorted_times = sorted(self.execution_times)
         idx = int(len(sorted_times) * 0.95)
-        return sorted_times[idx]
+        return float(sorted_times[idx])
 
     def get_uptime_seconds(self) -> float:
         """获取运行时间（秒）"""
@@ -119,8 +119,8 @@ class AgentOrchestrator:
         # 指标收集
         self.metrics = OrchestratorMetrics()
 
-        # 统计信息
-        self.stats = {
+        # 统计信息（混合类型：计数器为 int，start_time 为 Optional[datetime]）
+        self.stats: Dict[str, Any] = {
             "total_tasks_submitted": 0,
             "total_tasks_completed": 0,
             "total_tasks_failed": 0,
@@ -282,7 +282,7 @@ class AgentOrchestrator:
             waiting_on = len(self.task_dependencies.get(task_id, set()))
             logger.info(f"⏳ 任务等待依赖: {task_id}, 等待 {waiting_on} 个任务")
 
-        self.stats["total_tasks_submitted"] += 1
+        self.stats["total_tasks_submitted"] = int(self.stats.get("total_tasks_submitted", 0)) + 1
         return task_id
 
     async def submit_tasks_batch(
@@ -312,7 +312,9 @@ class AgentOrchestrator:
                 task.status = TaskStatus.ASSIGNED
                 priority = 11 - task.priority
                 await self.task_queue.put((priority, task))
-                self.stats["total_tasks_submitted"] += 1
+                self.stats["total_tasks_submitted"] = (
+                    int(self.stats.get("total_tasks_submitted", 0)) + 1
+                )
             task_ids.append(task.task_id)
 
         logger.info(f"📥 批量提交任务: {len(task_ids)} 个")
@@ -485,7 +487,7 @@ class AgentOrchestrator:
         self.is_running = True
         self.status = OrchestratorStatus.RUNNING
         self.metrics.start_time = datetime.now()
-        self.stats["start_time"] = datetime.now()
+        self.stats["start_time"] = datetime.now()  # type: ignore[assignment]
 
         # 启动工作协程
         self._worker_tasks = [

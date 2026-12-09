@@ -647,7 +647,7 @@ class BaseAgent(ABC):
     def health_check(self) -> Tuple[bool, Dict[str, Any]]:
         """健康检查"""
         is_healthy = True
-        details = {
+        details: Dict[str, Any] = {
             "agent_id": self.agent_id,
             "status": self.status.value,
             "is_idle": self.status == AgentStatus.IDLE,
@@ -656,8 +656,11 @@ class BaseAgent(ABC):
 
         # 检查是否长时间运行
         if self.status == AgentStatus.RUNNING and self.current_task:
-            running_time = (datetime.now() - self.current_task.started_at).total_seconds()
-            details["running_time_seconds"] = running_time
+            started_at = self.current_task.started_at
+            if started_at is None:
+                started_at = datetime.now()
+            running_time = (datetime.now() - started_at).total_seconds()
+            details["running_time_seconds"] = float(running_time)
             if running_time > 600:  # 超过10分钟
                 is_healthy = False
                 details["warning"] = "任务执行时间过长"

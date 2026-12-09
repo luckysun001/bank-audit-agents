@@ -84,7 +84,7 @@ orch = AgentOrchestrator(trail=trail)
 - **记忆系统空缺**：`memory/` 仅有 `__init__.py`，长期记忆 / 向量记忆未落地
 - **可观测性未接线**：Redis 缓存、Prometheus 指标导出、OpenTelemetry 链路追踪仅声明依赖
 - **测试覆盖**：已有 `base_agent`、`orchestrator`、工具层、规则引擎、文档加载、5 类业务 Agent（FakeLLM 注入）、
-  工作流端到端，以及本轮补齐的安全/LLM 客户端/日志/配置共 **199 个用例**（覆盖率 75%）；
+  工作流端到端，以及本轮补齐的安全/LLM 客户端/日志/配置共 **214 个用例**（覆盖率 75%）；
   仅 Streamlit `dashboard.py` 与 `memory/` 仍无单元测试（前者需在 Streamlit 运行时内测试，纯 UI 层）
 
 ---
@@ -148,7 +148,8 @@ bank-audit-agents/
     ├── test_llm_client.py      # LLM 客户端（mock 模式 / 缓存 / 重试 / 单例）
     ├── test_logger.py          # 结构化日志与上下文注入
     ├── test_settings.py        # 配置默认值 / 环境判定 / 智能体配置
-    └── test_verify_script.py   # scripts/verify.py 任意 cwd 可直接运行
+    ├── test_verify_script.py   # scripts/verify.py 任意 cwd 可直接运行
+    └── test_document_tools.py  # 金额/比率/日期/主体/条款结构化抽取
 ```
 
 ---
@@ -207,7 +208,7 @@ python scripts/verify.py  # 自检：不配 Key 也能跑通（mock 模式）
 
 ## 🧪 测试与持续集成 (CI)
 
-仓库现含 **199 个用例**（覆盖率 75%），覆盖 base_agent、orchestrator、工具层、规则引擎、文档加载、5 类业务 Agent（FakeLLM 注入）、工作流端到端，以及安全 / LLM 客户端 / 日志 / 配置；仅 Streamlit `dashboard.py` 与 `memory/` 暂无单元测试。
+仓库现含 **214 个用例**（覆盖率 75%），覆盖 base_agent、orchestrator、工具层、规则引擎、文档加载、5 类业务 Agent（FakeLLM 注入）、工作流端到端，以及安全 / LLM 客户端 / 日志 / 配置；仅 Streamlit `dashboard.py` 与 `memory/` 暂无单元测试。
 
 所有改动都经过 GitHub Actions 自动验证（`.github/workflows/ci.yml`）：
 
