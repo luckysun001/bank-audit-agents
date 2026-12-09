@@ -25,7 +25,11 @@ jobs:
       - name: 安装依赖
         run: poetry install --with dev
       - name: 安装 Lint 工具
-        run: pip install "black==24.4.2" "isort==5.13.2" "ruff==0.6.9" "mypy==1.11.2" "types-requests"
+        run: pip install "black==24.4.2" "isort==5.13.2" "ruff==0.6.9"
+      # mypy 需要看到项目依赖才能解析类型，必须装在 poetry 虚拟环境里；
+      # 装到系统环境的话 `poetry run mypy` 跑的是 dev 组按 ^1.0.0 解析出的版本，pin 形同虚设
+      - name: 安装类型检查工具
+        run: poetry run pip install "mypy==1.11.2" "types-requests"
       - name: Lint (ruff)
         run: ruff check .
       - name: 格式检查 (black)

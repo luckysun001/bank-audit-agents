@@ -12,7 +12,7 @@
 import json
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, cast, Tuple
+from typing import Any, Dict, List, Optional, Tuple, cast
 
 from bank_audit_agents.core.base_agent import AgentResult, AgentType, BaseAgent, Task
 from bank_audit_agents.utils.llm_client import get_llm_client
