@@ -150,6 +150,7 @@ class AuditTrail:
                         "summary",
                     ),
                     row,
+                    strict=True,
                 )
             )
             item["summary"] = json.loads(item["summary"] or "{}")

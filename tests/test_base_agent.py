@@ -265,13 +265,13 @@ class TestAgentMemory:
         class MockMessage:
             pass
 
-        for i in range(5):
+        for _ in range(5):
             agent.add_to_conversation(MockMessage())
 
         assert len(agent.conversation_history) == 5
 
         # 测试历史记录截断（超过100条时）
-        for i in range(120):
+        for _ in range(120):
             agent.add_to_conversation(MockMessage())
 
         assert len(agent.conversation_history) == 100  # 应该保留最近100条

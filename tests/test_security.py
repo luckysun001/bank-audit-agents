@@ -6,6 +6,7 @@
 import json
 
 import pytest
+from fastapi import HTTPException
 
 from bank_audit_agents.utils import security
 from bank_audit_agents.utils.security import (
@@ -190,8 +191,9 @@ def test_verify_api_key_dev_mode_allows_when_unconfigured():
 
 
 def test_verify_api_key_rejects_missing():
-    with pytest.raises(Exception):  # HTTPException 401
+    with pytest.raises(HTTPException) as exc_info:
         verify_api_key(configured_keys=["k-valid"])
+    assert exc_info.value.status_code == 401
 
 
 def test_verify_api_key_accepts_valid():
@@ -203,8 +205,9 @@ def test_verify_api_key_accepts_valid():
 
 
 def test_verify_api_key_rejects_invalid():
-    with pytest.raises(Exception):
+    with pytest.raises(HTTPException) as exc_info:
         verify_api_key(api_key="wrong", configured_keys=["k-valid-secret"])
+    assert exc_info.value.status_code == 401
 
 
 def audit_logger_last():

@@ -263,7 +263,10 @@ def verify_api_key(
         # 未配置 API Key 时，允许通过（开发模式）
         return "anonymous"
 
-    if not api_key:
+    # FastAPI 默认参数 api_key=Security(API_KEY_HEADER) 是依赖注入标记。
+    # 直接调用本函数而不传 api_key 时拿到的是 Security 实例（truthy），
+    # 若只判断 `not api_key` 会漏过去，最终在对比时抛 TypeError。
+    if not isinstance(api_key, str) or not api_key:
         audit_logger.log(
             AuditLogEntry(
                 event_type=SecurityEventType.API_KEY_REJECTED.value,

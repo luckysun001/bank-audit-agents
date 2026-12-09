@@ -29,7 +29,7 @@ def test_json_formatter_includes_extra_fields():
 def test_json_formatter_includes_exception():
     fmt = JSONFormatter()
     try:
-        1 / 0
+        _ = 1 / 0
     except ZeroDivisionError:
         rec = logging.LogRecord("test", logging.ERROR, "path", 1, "boom", None, sys.exc_info())
     out = json.loads(fmt.format(rec))
