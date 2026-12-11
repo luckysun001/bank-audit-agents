@@ -5,6 +5,7 @@
 - :mod:`rules`          审计规则引擎（内置常用监管指标规则）
 - :mod:`document_tools` 文档结构化抽取（金额 / 比率 / 日期 / 主体 / 条款）
 - :mod:`document_loader` 文档加载与 OCR（PDF/Word/Excel/图片 -> 纯文本）
+- :mod:`mcp_bridge`     外部 MCP Server 工具接入（与 codeagents 工具内核互通）
 """
 
 from bank_audit_agents.tools.base import (
@@ -33,6 +34,12 @@ from bank_audit_agents.tools.document_tools import (
     split_sections,
     summarize_document,
 )
+from bank_audit_agents.tools.mcp_bridge import (
+    MCPSyncBridge,
+    MCPToolDescriptor,
+    mcp_descriptor_from_any,
+    register_mcp_tools,
+)
 from bank_audit_agents.tools.rules import (
     DEFAULT_RULES,
     AuditRule,
@@ -51,6 +58,11 @@ __all__ = [
     "get_default_registry",
     "reset_default_registry",
     "tool",
+    # MCP 工具桥
+    "MCPSyncBridge",
+    "MCPToolDescriptor",
+    "mcp_descriptor_from_any",
+    "register_mcp_tools",
     # 规则引擎
     "AuditRule",
     "RuleCategory",

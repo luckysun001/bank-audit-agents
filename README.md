@@ -48,6 +48,8 @@
   - `tools/document_tools.py` — 文档结构化抽取：金额（元/万元/亿元自动换算到元）、百分比、
     日期归一化、当事主体（甲方/借款人/保证人…）、条款分段、综合摘要
   - `tools/document_loader.py` — **文档加载与 OCR**：PDF / Word / Excel / 图片 / 文本 -> 纯文本。
+  - `tools/mcp_bridge.py` — **MCP 工具桥**：把外部 MCP Server 的工具注册成本仓 `ToolSpec`，
+    与通用 Agent 框架 codeagents 的工具生态互通（详见下方「相关项目」）
     PDF 优先取文本层，**判定为扫描件（平均每页字符数过少）时才转 OCR**；
     OCR 后端支持 tesseract 与 PaddleOCR，缺失时抛 `MissingDependencyError` 并给出安装命令
     （不静默返回空文本 —— 静默失败在审计场景里等于漏审）。
@@ -120,6 +122,7 @@ bank-audit-agents/
 │   ├── memory/                 # 记忆系统（TODO）
 │   ├── tools/                  # 工具层
 │   │   ├── base.py             # 工具抽象与注册表
+│   │   ├── mcp_bridge.py       # 外部 MCP 工具 -> 本仓 ToolSpec
 │   │   ├── rules.py            # 审计规则引擎（内置 28 条监管指标）
 │   │   ├── document_tools.py   # 文档结构化抽取（金额/比率/日期/主体/条款）
 │   │   └── document_loader.py  # 文档加载与 OCR（PDF/Word/Excel/图片 -> 文本）
@@ -188,6 +191,30 @@ python scripts/verify.py  # 自检：不配 Key 也能跑通（mock 模式）
 | **关键组件** | BaseAgent、Orchestrator、流水线 | 向量库、Embedding、RAG 引擎 |
 | **典型用法** | 拆解审计项目 → 分派 Agent → 汇总报告 | 提问 → 检索法规/合同 → 生成结论 |
 
+再推荐 [codeagents](https://github.com/luckysun001/codeagents)：通用 Agent 工具框架，
+19 个内置工具可直接作为 MCP Server 暴露。本仓库没有把它当成硬依赖——两套工具内核
+通过 MCP 协议互通，`tools/mcp_bridge.py` 只定义契约层，不 import MCP SDK：
+
+```python
+from bank_audit_agents.tools import MCPSyncBridge, register_mcp_tools
+
+# call_async 由你的 MCP client 提供，签名 (tool_name, arguments) -> Awaitable
+with MCPSyncBridge(call_async) as call:
+    names = register_mcp_tools(
+        [{"name": "read_file", "description": "读文件", "input_schema": {...}}],
+        call=call,
+    )
+    # 现在 Agent 可以用 registry.call("mcp__read_file", path="...") 调用外部工具
+```
+
+注册名默认带 `mcp__` 前缀，避免和内置 `extract_amounts` 等工具互相覆盖；
+外部工具抛出的异常由 `ToolSpec.run` 统一包装成失败的 `ToolResult`，不会中断 Agent 主流程。
+
+**为什么不做物理合并**：本仓库的 `BaseAgent` / `Orchestrator` 带审计领域语义
+（角色分工、任务状态机、审计留痕），codeagents 是通用工具/Agent 框架。合并会强迫
+领域层依赖通用框架，或让两套注册表语义互相妥协。MCP 作为标准协议给出更干净的边界：
+工具可以互挂，编排各自演进。
+
 想系统学习背后的原理，另见 [AI-Learning-Playground](https://github.com/luckysun001/AI-Learning-Playground)。
 
 ---
@@ -208,7 +235,7 @@ python scripts/verify.py  # 自检：不配 Key 也能跑通（mock 模式）
 
 ## 🧪 测试与持续集成 (CI)
 
-仓库现含 **214 个用例**（覆盖率 75%），覆盖 base_agent、orchestrator、工具层、规则引擎、文档加载、5 类业务 Agent（FakeLLM 注入）、工作流端到端，以及安全 / LLM 客户端 / 日志 / 配置；仅 Streamlit `dashboard.py` 与 `memory/` 暂无单元测试。
+仓库现含 **235 个用例**（覆盖率 75%），覆盖 base_agent、orchestrator、工具层（含 MCP 桥）、规则引擎、文档加载、5 类业务 Agent（FakeLLM 注入）、工作流端到端，以及安全 / LLM 客户端 / 日志 / 配置；仅 Streamlit `dashboard.py` 与 `memory/` 暂无单元测试。
 
 所有改动都经过 GitHub Actions 自动验证（`.github/workflows/ci.yml`）：
 
